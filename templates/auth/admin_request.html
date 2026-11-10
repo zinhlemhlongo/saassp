@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Admin access request - SAASSP{% endblock %}
+{% block content %}
+<div class="section-title">Admin access request</div>
+
+<div class="card" style="max-width: 620px;">
+  {% if pending %}
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="status-pill status-pending">Pending</span>
+      <span style="font-weight:700;">Your request is waiting for an administrator.</span>
+    </div>
+    <p class="text-muted mb-0" style="font-size:13.5px;">Sent on {{ pending.created_at.strftime('%d %b %Y, %H:%M') }} (UTC). Once it is approved, log in again or refresh this page to get the admin menu.</p>
+  {% else %}
+    {% if last and last.status == 'rejected' %}
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="status-pill status-rejected">Rejected</span>
+      <span style="font-size:13.5px;">Your last request was not approved. You can send a new one.</span>
+    </div>
+    {% endif %}
+    <p style="font-size:14px;">Your account is an administrator account, but it has no admin rights yet. Send a request and an existing administrator will review it.</p>
+    <form method="post">
+      <button type="submit" class="btn btn-navy text-white px-4 py-2">Request admin access</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

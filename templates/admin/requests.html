@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Requests - SAASSP{% endblock %}
+{% block content %}
+{% macro decide_buttons(r) %}
+  <div class="d-flex gap-1">
+    <form method="post" action="{{ url_for('admin.decide_request', request_id=r.id, decision='approve') }}">
+      <button type="submit" class="btn btn-navy text-white btn-sm px-3">Approve</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.decide_request', request_id=r.id, decision='reject') }}">
+      <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+    </form>
+  </div>
+{% endmacro %}
+
+<div class="section-title">Lecturer module requests</div>
+<div class="card mb-4" style="padding:0; overflow:hidden;">
+  <table class="saassp-table">
+    <thead><tr><th>Lecturer</th><th>Module</th><th>Requested</th><th></th></tr></thead>
+    <tbody>
+    {% for r in module_requests %}
+      <tr>
+        <td>{{ r.user.name }}<br><span class="text-muted" style="font-size:12px;">{{ r.user.email }}</span></td>
+        <td><b>{{ r.module_code }}</b><br><span class="text-muted" style="font-size:12px;">{{ r.module.module_name if r.module }}</span></td>
+        <td style="font-size:12.5px;">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>{{ decide_buttons(r) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="text-muted">No module requests waiting.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="section-title">Admin access requests</div>
+<div class="card mb-4" style="padding:0; overflow:hidden;">
+  <table class="saassp-table">
+    <thead><tr><th>Name</th><th>E-mail</th><th>Requested</th><th></th></tr></thead>
+    <tbody>
+    {% for r in admin_requests %}
+      <tr>
+        <td>{{ r.user.name }}</td>
+        <td>{{ r.user.email }}</td>
+        <td style="font-size:12.5px;">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>{{ decide_buttons(r) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="text-muted">No admin requests waiting.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if decided %}
+<div class="section-title">Recently handled</div>
+<div class="card" style="padding:0; overflow:hidden;">
+  <table class="saassp-table">
+    <thead><tr><th>Person</th><th>Request</th><th>Status</th><th>By</th><th>When</th></tr></thead>
+    <tbody>
+    {% for r in decided %}
+      <tr>
+        <td>{{ r.user.name }}</td>
+        <td>{{ r.module_code if r.request_type == 'module' else 'Admin access' }}</td>
+        <td><span class="status-pill status-{{ r.status }}">{{ r.status|capitalize }}</span></td>
+        <td style="font-size:12.5px;">{{ deciders.get(r.decided_by, '—') }}</td>
+        <td style="font-size:12.5px;">{{ r.decided_at.strftime('%d %b %Y, %H:%M') if r.decided_at }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

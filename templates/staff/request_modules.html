@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Request modules - SAASSP{% endblock %}
+{% block content %}
+<div class="section-title">Request the modules you teach</div>
+<p class="text-muted" style="max-width: 720px;">Tick every module you teach and press <b>Send request</b>. An administrator approves each module, and approved modules appear under My Modules &amp; Students. You can come back and request more at any time.</p>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post">
+      <input type="text" id="filter" class="form-control mb-2" placeholder="Search modules, e.g. 4CPS or Computing" autofocus>
+      <div class="card" style="max-height: 420px; overflow-y: auto; padding: 8px 16px;">
+        {% for m in available %}
+        <label class="mod-row" style="display:flex; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--card-border); font-weight:400; cursor:pointer;">
+          <input type="checkbox" name="module_codes" value="{{ m.module_code }}">
+          <span style="font-weight:700; width:90px;">{{ m.module_code }}</span>
+          <span>{{ m.module_name }}</span>
+        </label>
+        {% else %}
+        <p class="text-muted mb-0" style="padding:8px 0;">There are no other modules to request.</p>
+        {% endfor %}
+      </div>
+      <div class="d-flex align-items-center justify-content-between mt-3">
+        <span id="count" class="text-muted" style="font-size:13px;"></span>
+        <button type="submit" class="btn btn-navy text-white px-5 py-2">Send request</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div style="font-weight:700; margin-bottom:8px;">Modules you teach</div>
+      {% if assigned %}
+        <div style="font-size:13.5px;">{{ assigned|join(', ') }}</div>
+      {% else %}
+        <span class="text-muted" style="font-size:13.5px;">None approved yet.</span>
+      {% endif %}
+    </div>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table class="saassp-table">
+        <thead><tr><th>Module</th><th>Requested</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in my_requests %}
+          <tr>
+            <td><b>{{ r.module_code }}</b><br><span class="text-muted" style="font-size:12px;">{{ r.module.module_name if r.module }}</span></td>
+            <td style="font-size:12.5px;">{{ r.created_at.strftime('%d %b %Y') }}</td>
+            <td><span class="status-pill status-{{ r.status }}">{{ r.status|capitalize }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="text-muted">No requests yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  var rows = document.querySelectorAll('.mod-row');
+  var boxes = document.querySelectorAll('input[name="module_codes"]');
+  function count() { document.getElementById('count').textContent = document.querySelectorAll('input[name="module_codes"]:checked').length + ' selected'; }
+  document.getElementById('filter').addEventListener('input', function () {
+    var q = this.value.toLowerCase();
+    rows.forEach(function (r) { r.style.display = r.textContent.toLowerCase().indexOf(q) === -1 ? 'none' : 'flex'; });
+  });
+  boxes.forEach(function (b) { b.addEventListener('change', count); });
+  count();
+</script>
+{% endblock %}

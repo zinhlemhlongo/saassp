@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ sm.module_code }} - SAASSP{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title mb-0">{{ sm.module_code }} &middot; {{ sm.module.module_name }}</div>
+  </div>
+  <span class="text-muted" style="font-size: 12.5px;">Assessment structure is set by your lecturer</span>
+</div>
+
+{% if not result %}
+<div class="card mb-3">Your lecturer hasn't set up this module's assessment structure yet, so marks can't be entered or counted for now. Check back soon.</div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-md-7">
+    <div class="card h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div style="font-size: 12px; font-weight: 700; color: var(--muted);">DP PROGRESS</div>
+        <span class="band-pill band-{{ result.threshold_band_key }}">{{ result.threshold_band_label }}</span>
+      </div>
+      <div class="d-flex align-items-end gap-3 mb-2">
+        <div style="font-size: 44px; font-weight: 800; color: var(--navy); line-height:1;">{{ result.progress_percentage }}%</div>
+        <div class="progress-bar-track flex-grow-1 mb-2">
+          <div class="progress-bar-fill" style="width: {{ result.progress_percentage }}%; background: var(--navy);"></div>
+        </div>
+      </div>
+      <div style="font-size: 12.5px; color: var(--muted);">
+        {{ result.points_earned }} points earned of {{ result.points_attempted }} attempted, across all recorded marks.
+      </div>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card h-100">
+      <div style="font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px;">CATEGORY BREAKDOWN</div>
+      {% for cat in categories %}
+      <div class="category-row">
+        <div style="font-size: 13.5px;">{{ cat.category_name }}{% if cat.dp_weighting == 0 %} <span class="text-muted">(excluded, 0%)</span>{% endif %}</div>
+        <div style="font-size: 13px; font-weight: 700; color: var(--muted);">{{ cat.dp_weighting }}% &middot; {{ cat.recorded_count }}/{{ cat.total_assessments }} recorded</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+{% if result and latest_feedback %}
+<div class="card mb-3" style="display: flex; flex-direction: row; gap: 14px;">
+  <div style="flex:none; width:34px; height:34px; border-radius:999px; background:var(--navy); display:flex; align-items:center; justify-content:center; color: var(--gold); font-weight:800;">AI</div>
+  <div>
+    <div style="font-weight:700; font-size: 13.5px; margin-bottom: 2px;">AI-Assisted Feedback</div>
+    {% if latest_feedback.generated_text %}
+    <p style="margin:0; font-size:14px; line-height:1.55;">{{ latest_feedback.generated_text }}</p>
+    {% else %}
+    <p style="margin:0; font-size:14px; color: var(--muted);">AI feedback wasn't available for the most recent upload. Your DP progress above is still up to date.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if result %}
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card">
+      <div style="font-weight:700; font-size: 14px; margin-bottom: 12px;">Upload a mark</div>
+      {% if assessment_categories %}
+      <form method="post" action="{{ url_for('student.upload_mark', sm_id=sm.id) }}">
+        <div class="mb-2">
+          <label class="form-label">Which assessment?</label>
+          <select name="assessment" class="form-select form-select-sm" required>
+            {% for cat in assessment_categories %}
+              {% for a in assessments if a.category_name == cat %}
+              <option value="{{ cat }}::{{ a.label }}">{{ a.label }} ({{ cat }})</option>
+              {% endfor %}
+              <option value="{{ cat }}::">Other {{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Percentage achieved</label>
+          <input type="number" step="0.01" min="0" max="100" name="percentage" class="form-control form-control-sm" required>
+        </div>
+        <button type="submit" class="btn btn-navy text-white btn-sm px-3 py-2 w-100">Upload mark</button>
+      </form>
+      {% else %}
+      <p class="text-muted" style="font-size: 13.5px;">No categories are configured above 0% yet.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card">
+      <div style="font-weight:700; font-size: 14px; margin-bottom: 12px;">Upload history</div>
+      {% if rows %}
+      <table class="saassp-table">
+        <thead><tr><th>Assessment</th><th>Mark</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for m, status in rows %}
+          <tr>
+            <td>{{ m.assessment_label or m.category_name }}{% if m.assessment_label %} <span class="text-muted" style="font-size:12px;">({{ m.category_name }})</span>{% endif %}
+              {% if m.source == 'lecturer' %}<span class="band-pill" style="background:#E2EBF7; color:#1D3C6B; margin-left:4px;">Lecturer</span>{% endif %}</td>
+            <td class="{{ 'mark-displaced' if status != 'recorded' }}">{{ m.percentage_achieved }}%</td>
+            <td>{% if status == 'recorded' %}<span style="color:#205A2E; font-weight:600;">Recorded</span>
+                {% elif status == 'replaced' %}<span class="text-muted">Replaced by lecturer's mark</span>
+                {% else %}<span class="text-muted">Displaced</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted" style="font-size: 13.5px;">No marks uploaded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
