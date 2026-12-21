@@ -16,7 +16,7 @@ def database_uri():
     if not os.environ.get("DB_NAME"):
         return None   # app refuses to start without a database
     return URL.create(
-        "postgresql+psycopg2",
+        "postgresql+psycopg",
         username=os.environ.get("DB_USER"),
         password=os.environ.get("DB_PASSWORD"),
         host=os.environ.get("DB_HOST", "localhost"),
